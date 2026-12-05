@@ -4,7 +4,7 @@ Maintenu par l'agent `formateur`. Modifiable à la main.
 
 ## Étape en cours
 
-Étape 0 — non commencée (voir `PLAN.md`).
+Étape 0 — non commencée (voir `README.md`, section « Plan de réalisation »).
 
 ## Objectif
 
