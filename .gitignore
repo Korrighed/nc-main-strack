@@ -1,0 +1,26 @@
+# --- Claude Code : partager les agents, pas les réglages locaux ---
+.claude/settings.local.json
+
+# --- Secrets / environnement ---
+.env
+.env.*
+!.env.example
+
+# --- IntelliJ IDEA ---
+.idea/
+*.iml
+out/
+
+# --- Maven / Java (backend) ---
+backend/target/
+*.class
+*.log
+
+# --- Angular / Node (frontend) ---
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+
+# --- Système ---
+.DS_Store
+Thumbs.db
