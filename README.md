@@ -16,8 +16,8 @@ Exercice d'apprentissage proposé par un recruteur.
 | Chemin | Contenu |
 |---|---|
 | `README.md` | Présentation, consigne du recruteur et plan de réalisation |
-| `backend/` | API Spring Boot *(à venir)* |
-| `frontend/` | Application Angular *(à venir)* |
+| `annuaire-api/` | API Spring Boot + PostgreSQL, stack Docker autonome (`compose.yaml`) |
+| `annuaire-front/` | Application Angular, stack Docker autonome *(à venir)* |
 | `.claude/agents/formateur.md` | Agent Claude Code utilisé comme formateur |
 | `.formation/` | Suivi d'apprentissage : profil, aide-mémoire des commandes, références, journal des séances |
 
@@ -99,7 +99,7 @@ Lecture recommandée : une section à la fois, dans l'ordre.
 |---|---|---|---|
 | Migrations | **Flyway** : fichiers SQL bruts, versionnés `V1__init.sql` | Liquibase : changelogs XML/YAML, plus abstrait | **Flyway.** SQL lisible, proche de ce que tu connais. |
 | Base PostgreSQL | **Docker** (`docker compose`) | Installation Windows native | **Docker.** Déjà installé. Rien à désinstaller ensuite. |
-| Structure du repo | **Mono-repo** `backend/` + `frontend/` | Deux repos GitHub | **Mono-repo.** Un seul lien à donner au recruteur. |
+| Structure du repo | **Mono-repo** `annuaire-api/` + `annuaire-front/` | Deux repos GitHub | **Mono-repo.** Un seul lien à donner au recruteur. |
 | Format de config | **`application.yml`** | `application.properties` | **YAML.** Plus lisible pour une config imbriquée. |
 | Build | **Maven Wrapper** (`mvnw`) | Maven installé globalement | **Wrapper.** Fourni par Spring Initializr, aucune installation. |
 
@@ -133,10 +133,10 @@ docker --version
 ### 4. Architecture cible
 
 ```
-annuaire-pro/
-├── docker-compose.yml        # PostgreSQL local
+deveo/
 ├── README.md                 # Instructions de lancement pour le recruteur
-├── backend/                  # Spring Boot
+├── annuaire-api/             # Spring Boot
+│   ├── compose.yaml          # PostgreSQL + API (dev 100 % Docker)
 │   ├── pom.xml
 │   ├── mvnw
 │   └── src/main/
@@ -153,7 +153,8 @@ annuaire-pro/
 │       └── resources/
 │           ├── application.yml
 │           └── db/migration/ # Scripts Flyway V1__..., V2__...
-└── frontend/                 # Angular
+└── annuaire-front/           # Angular
+    ├── compose.yaml          # Node + ng serve
     └── src/app/
         ├── core/             # Services HTTP, modèles TypeScript
         ├── features/         # Recherche, liste, popup d'édition
@@ -217,7 +218,7 @@ Chaque étape = une branche `feature/*`, mergée sur `dev`.
 
 | # | Étape | Ce que tu apprends | Point de contrôle |
 |---|---|---|---|
-| 0 | Repo Git + `docker-compose.yml` PostgreSQL | Docker, connexion BDD depuis IntelliJ | Connexion OK dans l'onglet *Database* d'IntelliJ |
+| 0 | Repo Git + `annuaire-api/compose.yaml` PostgreSQL | Docker, variables d'environnement, volumes | `docker compose exec db psql ...` répond depuis `annuaire-api/` |
 | 1 | Générer le back via start.spring.io | Structure Maven, `pom.xml`, démarrage Spring | `./mvnw spring-boot:run` démarre sans erreur |
 | 2 | Enums + `BaseEntity` + entités `City`, `ActivityType` | Annotations JPA, Lombok, auditing | L'application démarre, Hibernate valide le schéma |
 | 3 | Migrations Flyway V1 (tables) + V2 (données de test) | Versionnement du schéma | Tables visibles et remplies dans PostgreSQL |
@@ -258,7 +259,7 @@ Java n'a pas d'équivalent unique à `php artisan make:*`. La génération est r
 | Build, lancement, tests | `./mvnw clean package`, `./mvnw spring-boot:run`, `./mvnw test` | `composer install`, `php artisan serve`, `php artisan test` |
 | Entités JPA, repositories | Actions IntelliJ Ultimate (*New > JPA Entity*, à vérifier selon la version) | `php artisan make:model` |
 | Migrations | Fichier SQL créé à la main dans `db/migration/`, appliqué au démarrage | `php artisan make:migration` + `migrate` |
-| Projet front | `ng new frontend` | `npm create vite` |
+| Projet front | `ng new annuaire-front` | `npm create vite` |
 | Composant, service, interface, enum | `ng generate component\|service\|interface\|enum <nom>` | `php artisan make:*` |
 | Base de données | `docker compose up -d` | Sail : `./vendor/bin/sail up -d` |
 

@@ -4,7 +4,7 @@ Maintenu par l'agent `formateur`. Modifiable à la main.
 
 ## Étape en cours
 
-Étape 0 — non commencée (voir `README.md`, section « Plan de réalisation »).
+Étape 1 — génération du projet Spring Boot (voir `README.md`, section « Plan de réalisation »).
 
 ## Objectif
 
@@ -15,15 +15,23 @@ Maintenu par l'agent `formateur`. Modifiable à la main.
 - PHP, Laravel (MVC, Eloquent, migrations, Form Requests, API Resources).
 - Développement web général (HTTP, JSON, SQL, git).
 - Docker (installé, usage de base à confirmer).
+- 2026-12-06 : réflexe `cp .env.example .env` face à l'erreur d'interpolation de compose.
+- 2026-12-06 : lecture des tags Docker (version, OS de base, ex. `18`, `18-alpine`).
 
 ## Fragile
 
-_(Vide. Se remplit au fil des séances.)_
+- 2026-12-06 : chaîne `.env` → compose → `environment:` → conteneur. Croit que le conteneur lit `.env` directement.
+- 2026-12-06 : lancer `docker compose` depuis le bon dossier et depuis le terminal WSL (pas MSYS2).
 
 ## Idées fausses corrigées
 
-_(Vide. Format : `- AAAA-MM-JJ : croyance → correction`.)_
+- 2026-12-06 : Quarkus est un outil Docker → c'est un framework Java concurrent de Spring Boot. Ses Dev Services lancent les conteneurs de dev ; équivalent Spring : `spring-boot-docker-compose`.
+- 2026-12-06 : `latest` est juste moins stable → surtout un saut silencieux de version majeure, incompatible avec le volume de données existant.
+- 2026-12-06 : redémarrer le conteneur applique le correctif mineur → il faut `docker compose pull` puis `docker compose up -d`.
+- 2026-12-06 : `down`/`up` (réponse incomplète) → les données survivent grâce au volume nommé, sauf avec `down -v`.
 
 ## Notes de calibrage
 
 - 2026-12-06 : aucune connaissance Java, Spring, Maven, Angular déclarée.
+- 2026-12-06 : préfère un rythme rapide et un setup cohérent (100 % Docker) aux raccourcis mixtes.
+- 2026-12-06 : délègue les opérations de mise en place (déplacements, git, docker) à l'agent ; garde la main sur les commandes de génération et de build.
