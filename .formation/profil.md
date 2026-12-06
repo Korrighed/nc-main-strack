@@ -4,7 +4,7 @@ Maintenu par l'agent `formateur`. Modifiable à la main.
 
 ## Étape en cours
 
-Étape 2 — enums, `BaseEntity`, entités `City` et `ActivityType` (voir `README.md`, section « Plan de réalisation »).
+Étape 2 — enums, `BaseEntity`, entités `Profession` et `City`, migration V1 (voir `docs/DATA-MODEL.md` et `README.md` § « Plan de réalisation »).
 
 ## Objectif
 
@@ -22,6 +22,7 @@ Maintenu par l'agent `formateur`. Modifiable à la main.
 
 - 2026-12-06 : chaîne `.env` → compose → `environment:` → conteneur. Croit que le conteneur lit `.env` directement.
 - 2026-12-06 : lancer `docker compose` depuis le bon dossier et depuis le terminal WSL (pas MSYS2).
+- 2026-12-06 : rôle de chaque outil au démarrage (Maven compile, Flyway migre, Hibernate valide). Croyait que Maven génère les entités depuis les tables.
 - 2026-12-06 : rôle des dépendances `postgresql` (pilote JDBC, pas ORM), `lombok` (génération de code, pas documentation), `devtools` (redémarrage auto, pas compilation).
 
 ## Idées fausses corrigées
@@ -35,4 +36,5 @@ Maintenu par l'agent `formateur`. Modifiable à la main.
 
 - 2026-12-06 : aucune connaissance Java, Spring, Maven, Angular déclarée.
 - 2026-12-06 : préfère un rythme rapide et un setup cohérent (100 % Docker) aux raccourcis mixtes.
+- 2026-12-06 : exige un document de conception (Markdown + Mermaid) validé avant tout code structurel.
 - 2026-12-06 : délègue les opérations de mise en place (déplacements, git, docker) à l'agent ; garde la main sur les commandes de génération et de build.

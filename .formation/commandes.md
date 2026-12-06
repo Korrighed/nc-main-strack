@@ -15,6 +15,8 @@ Format : commande · effet · équivalent Laravel · annulation.
 - `docker compose up -d` · télécharge l'image si absente, crée réseau + volume + conteneur, démarre en arrière-plan · `./vendor/bin/sail up -d` · `docker compose down` (garde le volume)
 - `docker compose pull` · retélécharge l'image du tag (ex. correctif `18.x`) ; suivi de `up -d` pour recréer le conteneur · `sail pull` · aucune
 - `docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "<SQL>"'` · exécute une requête SQL dans le conteneur ; les variables sont résolues par le `sh` du conteneur, injectées par compose depuis `.env` · `sail psql` · aucune
+- `docker compose exec api ./mvnw compile` · compile le Java et copie les ressources dans `target/classes` ; DevTools redémarre l'app, Flyway et Hibernate s'exécutent au redémarrage · `composer dump-autoload` (approximatif) · aucune
+- `docker compose exec db sh -c 'psql ... -c "\dt"'` · liste les tables du schéma · `php artisan db:show` · aucune
 - `docker rm -f <conteneur>` · arrête et supprime un conteneur · aucun · aucune (recréer via `docker compose up -d`)
 - `docker volume rm <volume>` · supprime un volume et ses données · aucun · aucune, données perdues
 - `docker version` · affiche client + serveur Docker (Docker Desktop ou non) · aucun · aucune

@@ -19,6 +19,7 @@ Exercice d'apprentissage proposé par un recruteur.
 | `annuaire-api/` | API Spring Boot + PostgreSQL, stack Docker autonome (`compose.yaml`) |
 | `annuaire-front/` | Application Angular, stack Docker autonome *(à venir)* |
 | `.claude/agents/formateur.md` | Agent Claude Code utilisé comme formateur |
+| `docs/` | Documents de conception (modèle de données) |
 | `.formation/` | Suivi d'apprentissage : profil, aide-mémoire des commandes, références, journal des séances |
 
 ## Démarche
@@ -175,40 +176,10 @@ Règle : le `Controller` ne voit jamais une entité. Il reçoit et renvoie des D
 
 ---
 
-### 5. Modèle de données proposé
+### 5. Modèle de données
 
-Couvre les exigences de la consigne : enums, dates, relations, champs d'audit.
-
-```mermaid
-erDiagram
-  PROFESSIONAL }o--|| ACTIVITY_TYPE : "exerce"
-  PROFESSIONAL }o--|| CITY : "situé à"
-  PROFESSIONAL {
-    bigint id
-    enum civility "MR, MRS"
-    string last_name
-    string first_name
-    string phone
-    string email
-    string address
-    date activity_start_date
-    enum status "ACTIVE, INACTIVE"
-  }
-  ACTIVITY_TYPE {
-    bigint id
-    string label "Médecin, Coiffeur..."
-  }
-  CITY {
-    bigint id
-    string name "Nouméa, Koumac..."
-    string postal_code
-    enum province "SUD, NORD, ILES_LOYAUTE"
-  }
-```
-
-Champs d'audit communs à toutes les tables : `created_at`, `updated_at`, `created_by`, `updated_by`.
-Ils seront factorisés dans une classe parente (`BaseEntity`, annotée `@MappedSuperclass`). Équivalent Laravel : `$table->timestamps()` + un trait.
-Sans authentification, `created_by` vaudra `"system"` dans un premier temps.
+Modèle validé le 2026-12-06 : voir [`docs/DATA-MODEL.md`](docs/DATA-MODEL.md).
+Tables `profession`, `city` (référentiels), `professional` (fiche d'annuaire), `app_user` (compte de connexion). Enums `Province`, `ProfessionalStatus`, `UserRole`. Champs d'audit sur toutes les tables.
 
 ---
 
@@ -220,9 +191,9 @@ Chaque étape = une branche `feature/*`, mergée sur `dev`.
 |---|---|---|---|
 | 0 | Repo Git + `annuaire-api/compose.yaml` PostgreSQL | Docker, variables d'environnement, volumes | `docker compose exec db psql ...` répond depuis `annuaire-api/` |
 | 1 | Générer le back via start.spring.io | Structure Maven, `pom.xml`, démarrage Spring | `./mvnw spring-boot:run` démarre sans erreur |
-| 2 | Enums + `BaseEntity` + entités `City`, `ActivityType` | Annotations JPA, Lombok, auditing | L'application démarre, Hibernate valide le schéma |
-| 3 | Migrations Flyway V1 (tables) + V2 (données de test) | Versionnement du schéma | Tables visibles et remplies dans PostgreSQL |
-| 4 | Entité `Professional` + relations `@ManyToOne` | Relations, clés étrangères, chargement *lazy* | Migration V3 appliquée |
+| 2 | Enums + `BaseEntity` + entités `Profession`, `City` + migration Flyway V1 (leurs tables) | Annotations JPA, Lombok, auditing, correspondance entité ↔ table | L'application démarre, Hibernate valide le schéma |
+| 3 | Migration Flyway V2 (33 communes depuis data.gouv.nc, métiers) | Versionnement du schéma et des données | Tables remplies dans PostgreSQL |
+| 4 | Entité `Professional` + relations `@ManyToOne` + migrations V3, V4 | Relations, clés étrangères, chargement *lazy* | Migration V3 appliquée |
 | 5 | Repositories + endpoint `GET` de recherche | Spring Data, requêtes dérivées, DTO, mapper | Recherche testée avec Postman / client HTTP IntelliJ |
 | 6 | Endpoints `POST` / `PUT` + validation + gestion d'erreurs | Bean Validation, `@RestControllerAdvice` | Erreur 400 propre sur un email invalide |
 | 7 | Générer le front Angular | Structure Angular, composants, services | `ng serve` affiche la page |
