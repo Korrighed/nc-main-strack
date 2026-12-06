@@ -23,5 +23,30 @@ services:
       timeout: 5s
       retries: 10
 
+  api:
+    # JDK seul : Maven est fourni par ./mvnw (Maven Wrapper).
+    image: eclipse-temurin:25-jdk
+    container_name: annuaire-api
+    # UID 1000 = ton utilisateur WSL : les fichiers créés dans target/ t'appartiennent.
+    user: ubuntu
+    working_dir: /app
+    command: ["./mvnw", "spring-boot:run"]
+    environment:
+      # Relaxed binding : SPRING_DATASOURCE_URL remplace spring.datasource.url.
+      # Hôte "db" = nom du service, résolu par le réseau compose.
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "127.0.0.1:${API_PORT:-8080}:8080"
+    volumes:
+      - ./:/app
+      # Cache Maven persistant. Monté sur le home entier : un volume sur ~/.m2 seul serait créé en root.
+      - annuaire-api-home:/home/ubuntu
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   annuaire-db-data:
+  annuaire-api-home:

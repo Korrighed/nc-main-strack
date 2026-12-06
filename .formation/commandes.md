@@ -21,7 +21,8 @@ Format : commande · effet · équivalent Laravel · annulation.
 
 ## Maven / Spring Boot
 
-_(vide)_
+- `curl -fsS https://start.spring.io/starter.tgz -d type=maven-project -d bootVersion=... -d javaVersion=25 -d groupId=... -d artifactId=... -d packageName=... -d baseDir=<dossier> -d dependencies=<liste> | tar -xzvf - --skip-old-files --warning=no-unknown-keyword` · génère le squelette Spring Boot (pom.xml, mvnw, src/) sans Java local · `composer create-project laravel/laravel` · supprimer les fichiers générés
+- `docker compose logs -f api` · suit les logs du service ; `Ctrl+C` quitte sans arrêter · `sail logs -f` · aucune
 
 ## Angular CLI
 

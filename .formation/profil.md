@@ -4,7 +4,7 @@ Maintenu par l'agent `formateur`. Modifiable à la main.
 
 ## Étape en cours
 
-Étape 1 — génération du projet Spring Boot (voir `README.md`, section « Plan de réalisation »).
+Étape 2 — enums, `BaseEntity`, entités `City` et `ActivityType` (voir `README.md`, section « Plan de réalisation »).
 
 ## Objectif
 
@@ -22,6 +22,7 @@ Maintenu par l'agent `formateur`. Modifiable à la main.
 
 - 2026-12-06 : chaîne `.env` → compose → `environment:` → conteneur. Croit que le conteneur lit `.env` directement.
 - 2026-12-06 : lancer `docker compose` depuis le bon dossier et depuis le terminal WSL (pas MSYS2).
+- 2026-12-06 : rôle des dépendances `postgresql` (pilote JDBC, pas ORM), `lombok` (génération de code, pas documentation), `devtools` (redémarrage auto, pas compilation).
 
 ## Idées fausses corrigées
 
