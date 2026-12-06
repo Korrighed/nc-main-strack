@@ -265,4 +265,72 @@ Les commandes utilisées sont consignées au fur et à mesure dans `.formation/c
 
 ## Lancement de l'application
 
-*(À compléter à l'étape 10 du plan.)*
+État actuel : API Spring Boot et base PostgreSQL. Aucun endpoint public pour l'instant ; le front Angular arrive à l'étape 7.
+
+### Prérequis
+
+| Outil | Version | Remarque |
+|---|---|---|
+| Git | toute version récente | |
+| Docker + Docker Compose v2 | Docker Desktop, ou Docker Engine sous Linux / WSL | La commande est `docker compose` (sans tiret) |
+
+Java et Maven ne sont **pas** nécessaires sur la machine : tout tourne dans des conteneurs.
+
+### Premier lancement
+
+```bash
+git clone https://github.com/Korrighed/nc-main-strack.git
+cd nc-main-strack/annuaire-api
+cp .env.example .env          # configuration locale, à adapter si besoin
+docker compose up -d          # démarre PostgreSQL puis l'API
+docker compose logs -f api    # suivre le démarrage, Ctrl+C pour quitter
+```
+
+Le premier démarrage télécharge les images Docker, Maven et les dépendances : compter quelques minutes.
+Démarrage réussi quand les logs affichent :
+
+```
+Successfully applied ... migration(s) to schema "public"
+Started AnnuaireApiApplication in ... seconds
+```
+
+Au démarrage, Flyway crée le schéma et les données de référence. Aucune action manuelle sur la base.
+
+### Vérifier
+
+```bash
+# Tables créées par Flyway
+docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\dt"'
+
+# L'API répond (404 attendu tant qu'aucun endpoint n'existe)
+curl -i http://localhost:8080/
+```
+
+### Services et ports
+
+| Service | Conteneur | Adresse sur la machine | Rôle |
+|---|---|---|---|
+| `db` | `annuaire-db` | `localhost:5432` | PostgreSQL 18 |
+| `api` | `annuaire-api` | `localhost:8080` | API Spring Boot (Java 25) |
+
+Ports modifiables dans `.env` (`POSTGRES_PORT`, `API_PORT`) s'ils sont déjà occupés. Les deux ports ne sont exposés que sur `127.0.0.1`.
+
+### Arrêter, relancer, réinitialiser
+
+| Besoin | Commande (depuis `annuaire-api/`) | Effet sur les données |
+|---|---|---|
+| Arrêter | `docker compose stop` | Conservées |
+| Relancer | `docker compose up -d` | Conservées |
+| Supprimer les conteneurs | `docker compose down` | Conservées (volume nommé) |
+| Repartir de zéro | `docker compose down -v` puis `docker compose up -d` | **Effacées**, recréées par Flyway |
+
+### Développer
+
+Après une modification du code Java ou des ressources :
+
+```bash
+docker compose exec api ./mvnw compile
+```
+
+DevTools détecte la recompilation et redémarre l'application en moins d'une seconde.
+Une migration Flyway déjà appliquée ne doit jamais être modifiée : toute évolution du schéma passe par un nouveau fichier `V<n>__description.sql`.
