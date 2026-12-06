@@ -3,9 +3,21 @@
 Complété par l'agent `formateur` après chaque commande utilisée en séance.
 Format : commande · effet · équivalent Laravel · annulation.
 
+## WSL / système
+
+- `wsl -l -v` (PowerShell) · liste les distributions WSL, leur état et leur version (1 ou 2) · aucun · aucune
+- `echo $WSL_DISTRO_NAME` · affiche le nom de la distribution WSL courante · aucun · aucune
+- `sudo apt install openjdk-25-jdk-headless` · installe le JDK 25 sans interface graphique, pour l'analyse de code d'IntelliJ · aucun · `sudo apt remove openjdk-25-jdk-headless`
+
 ## Docker / PostgreSQL
 
-_(vide)_
+- `cp .env.example .env` · crée la config locale à partir du modèle versionné · identique en Laravel · supprimer `.env`
+- `docker compose up -d` · télécharge l'image si absente, crée réseau + volume + conteneur, démarre en arrière-plan · `./vendor/bin/sail up -d` · `docker compose down` (garde le volume)
+- `docker compose pull` · retélécharge l'image du tag (ex. correctif `18.x`) ; suivi de `up -d` pour recréer le conteneur · `sail pull` · aucune
+- `docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "<SQL>"'` · exécute une requête SQL dans le conteneur ; les variables sont résolues par le `sh` du conteneur, injectées par compose depuis `.env` · `sail psql` · aucune
+- `docker rm -f <conteneur>` · arrête et supprime un conteneur · aucun · aucune (recréer via `docker compose up -d`)
+- `docker volume rm <volume>` · supprime un volume et ses données · aucun · aucune, données perdues
+- `docker version` · affiche client + serveur Docker (Docker Desktop ou non) · aucun · aucune
 
 ## Maven / Spring Boot
 
@@ -21,4 +33,7 @@ _(vide)_
 
 ## Git
 
-_(vide)_
+- `git config --global user.name "<nom>"` / `user.email "<email>"` · identité utilisée dans les commits · identique · relancer avec l'ancienne valeur
+- `git config core.filemode true` · fait suivre le bit exécutable par git (nécessaire pour `mvnw` sous Linux) · identique · `git config core.filemode false`
+- `git switch -c feature/<nom>` · crée la branche depuis la branche courante et bascule dessus · aucun · `git switch dev` puis `git branch -d feature/<nom>`
+- `git branch -m <nouveau-nom>` · renomme la branche courante · aucun · `git branch -m <ancien-nom>`
