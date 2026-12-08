@@ -1,6 +1,6 @@
 # Modèle de données logique — Annuaire des professionnels
 
-Statut : validé (2026-12-06)
+Statut : validé (2026-12-06), révisé (2026-12-08 : communes d'exercice multiples)
 Couvre : consigne du recruteur (`README.md` § « Consigne du recruteur »). Remplace l'esquisse `README.md` § 5.
 
 Ce document fixe les tables, champs, types et règles **avant** d'écrire entités et migrations.
@@ -26,13 +26,17 @@ Les entités JPA et les migrations Flyway en découlent. En cas d'écart, ce doc
 | 2026-12-06 | Communes extraites une fois de l'API data.gouv.nc vers la migration `V2` | Appel de l'API à l'exécution | Le projet doit démarrer hors ligne, à l'identique chez le recruteur |
 | 2026-12-06 | Poya, à cheval sur deux provinces, devient deux lignes : `Poya Nord` (`NORD`) et `Poya Sud` (`SUD`), même code INSEE et même code postal | Une seule ligne rattachée à une province ; table de liaison commune ↔ province | Chaque fiche est localisée du bon côté. Une recherche par province reste exacte |
 | 2026-12-06 | Noms à article réécrits : `L'Île-des-Pins`, `Le Mont-Dore` | Format de la source (`Île-des-Pins (L')`) | Plus naturel à l'affichage |
+| 2026-12-08 | Une fiche exerce dans **une ou plusieurs** communes : relation plusieurs-à-plusieurs par la table de liaison `professional_city`. Remplace `professional.city_id` | Commune principale (`city_id`) + zones d'intervention séparées | Professionnels nomades (plusieurs communes). Une seule notion de commune : recherche simple |
+| 2026-12-08 | Table de liaison sans entité ni champs d'audit (`@ManyToMany` simple) | Entité `ProfessionalCity` avec audit | La consigne exige l'audit sur les entités ; la liaison n'en est pas une. L'audit de la fiche suffit |
+| 2026-12-08 | « Au moins une commune par fiche » vérifié par l'API, pas par la base | Contrainte SQL | Une contrainte SQL porte sur une ligne ; elle ne peut pas exiger l'existence de lignes dans une autre table sans trigger |
 
 ## 2. Vue d'ensemble
 
 ```mermaid
 erDiagram
   PROFESSION ||--o{ PROFESSIONAL : "exercée par"
-  CITY ||--o{ PROFESSIONAL : "localise"
+  PROFESSIONAL ||--|{ PROFESSIONAL_CITY : "exerce dans"
+  CITY ||--o{ PROFESSIONAL_CITY : "accueille"
   PROFESSIONAL |o--o| APP_USER : "gérée par"
   PROFESSION {
     bigint id PK
@@ -54,7 +58,10 @@ erDiagram
     varchar address "facultatif"
     varchar status "enum ProfessionalStatus"
     bigint profession_id FK
-    bigint city_id FK
+  }
+  PROFESSIONAL_CITY {
+    bigint professional_id PK, FK
+    bigint city_id PK, FK
   }
   APP_USER {
     bigint id PK
@@ -70,11 +77,11 @@ Lecture des cardinalités :
 | Relation | Lecture | JPA | Eloquent |
 |---|---|---|---|
 | `PROFESSION` → `PROFESSIONAL` | Une fiche a **un** métier. Un métier est partagé par **zéro ou plusieurs** fiches | `@ManyToOne` sur `Professional` | `belongsTo` |
-| `CITY` → `PROFESSIONAL` | Une fiche a **une** commune. Une commune contient **zéro ou plusieurs** fiches | `@ManyToOne` sur `Professional` | `belongsTo` |
+| `PROFESSIONAL` ↔ `CITY` | Une fiche exerce dans **une ou plusieurs** communes. Une commune accueille **zéro ou plusieurs** fiches. La table `PROFESSIONAL_CITY` stocke les paires | `@ManyToMany` + `@JoinTable` sur `Professional` | `belongsToMany` (table pivot) |
 | `PROFESSIONAL` ↔ `APP_USER` | Une fiche a **zéro ou un** compte. Un compte a **zéro ou une** fiche | `@OneToOne` sur `AppUser` | `belongsTo` + `hasOne` |
 
 La « région » de la consigne = la province de la commune.
-Champs d'audit omis du diagramme pour la lisibilité. Ils sont présents dans **toutes** les tables (§ 4).
+Champs d'audit omis du diagramme pour la lisibilité. Ils sont présents dans toutes les tables (§ 4), sauf la table de liaison `professional_city`.
 
 ### Fiche et compte : qui a quoi
 
@@ -113,10 +120,12 @@ flowchart LR
   end
   subgraph METIER["Données métier : créées et modifiées depuis l'interface"]
     F[PROFESSIONAL]
+    L[PROFESSIONAL_CITY]
     U[APP_USER]
   end
   P --> F
-  C --> F
+  F --> L
+  C --> L
   U --> F
 ```
 
@@ -193,12 +202,24 @@ Stockage : base PostgreSQL, table `professional`. Donnée métier : la fiche d'a
 | `first_name` | `varchar(100)` | oui | Non vide | `Marie` |
 | `phone` | `char(6)` | oui | Un seul numéro. Exactement 6 chiffres, sans espace ni indicatif | `271234` |
 | `email` | `varchar(254)` collation `fr_ci_ai` | oui | Un seul email. Format valide, unique | `m.wamytan@exemple.nc` |
-| `address` | `varchar(255)` | non | Rue et numéro. La commune est portée par `city_id` | `12 rue de l'Alma` |
+| `address` | `varchar(255)` | non | Rue et numéro, texte libre. Les communes d'exercice sont dans `professional_city` | `12 rue de l'Alma` |
 | `status` | `varchar(20)` | oui | Valeur de l'enum `ProfessionalStatus`. Défaut `ACTIVE` | `ACTIVE` |
 | `profession_id` | `bigint` | oui | Clé étrangère → `profession.id` | `1` |
-| `city_id` | `bigint` | oui | Clé étrangère → `city.id` | `5` |
 
 `varchar(254)` pour l'email : longueur maximale utilisable d'une adresse selon les RFC.
+
+### PROFESSIONAL_CITY
+
+Stockage : base PostgreSQL, table `professional_city`. Table de liaison : une ligne = « telle fiche exerce dans telle commune ».
+
+| Champ | Type SQL | Obligatoire | Contrainte / règle | Exemple |
+|---|---|---|---|---|
+| `professional_id` | `bigint` | oui | Clé étrangère → `professional.id`. Suppression de la fiche = suppression de ses lignes (`ON DELETE CASCADE`) | `42` |
+| `city_id` | `bigint` | oui | Clé étrangère → `city.id`. Pas de cascade : une commune utilisée ne se supprime pas | `5` |
+
+- Clé primaire composite `(professional_id, city_id)` : une même commune ne peut pas être liée deux fois à la même fiche.
+- Pas d'entité Java ni de champs d'audit : JPA la gère seule via `@ManyToMany` + `@JoinTable` sur `Professional`. Équivalent Laravel : table pivot de `belongsToMany`, sans modèle.
+- Exemple : un kinésithérapeute à Nouméa et au Mont-Dore = deux lignes `(42, Nouméa)`, `(42, Le Mont-Dore)`.
 
 ### APP_USER
 
@@ -281,14 +302,17 @@ flowchart LR
   F1["Filtre métier (optionnel)"] --> Q[Requête]
   F2["Filtre commune (optionnel)"] --> Q
   F3["Filtre province (optionnel)"] --> Q
-  Q --> J["professional JOIN profession JOIN city"]
-  J --> R["Résultats : nom, prénom, téléphone, email, métier, commune"]
+  Q --> J["professional JOIN profession JOIN professional_city JOIN city"]
+  J --> D["DISTINCT : une ligne par fiche"]
+  D --> R["Résultats : nom, prénom, téléphone, email, métier, communes"]
 ```
 
 - La recherche ne lit que les fiches. `app_user` n'intervient pas : un admin n'apparaît jamais.
 - Seules les fiches `status = 'ACTIVE'` apparaissent dans la recherche publique.
 - Les filtres se combinent (ET logique). Aucun filtre = toutes les fiches.
-- Le filtre province passe par la commune : `city.province = 'NORD'`.
+- Filtre commune : fiches qui exercent **au moins** dans cette commune.
+- Le filtre province passe par les communes : fiches qui exercent dans au moins une commune de cette province.
+- `DISTINCT` obligatoire : sans lui, une fiche présente dans 3 communes du Sud sort 3 fois pour « province Sud ».
 - Filtre commune « Poya » : propose `Poya Nord` et `Poya Sud` séparément dans la liste ; regrouper par `insee_code` si un filtre « toute la commune » est voulu plus tard.
 - Rien de `app_user` (login, empreinte) n'est jamais renvoyé par la recherche.
 
@@ -297,7 +321,7 @@ flowchart LR
 | ID | Règle | Où elle est appliquée |
 |---|---|---|
 | RI-01 | Libellé de métier, nom de commune, email de fiche, login : uniques sans tenir compte de la casse ni des accents | Collation `fr_ci_ai` + `UNIQUE` (migration) + message clair renvoyé au front |
-| RI-02 | Une fiche référence un métier et une commune existants | Clés étrangères `NOT NULL` (migration) |
+| RI-02 | Une fiche référence un métier existant ; chaque commune liée existe | Clés étrangères `NOT NULL` (migration) |
 | RI-03 | Un métier ou une commune utilisés ne peuvent pas être supprimés | Clés étrangères sans `ON DELETE CASCADE` (migration) |
 | RI-04 | Une fiche a au plus un compte | `UNIQUE` sur `app_user.professional_id` (migration) |
 | RI-05 | Un compte `PROFESSIONAL` a une fiche ; un compte `ADMIN` n'en a pas | `CHECK ((role = 'PROFESSIONAL') = (professional_id IS NOT NULL))` (migration) + validation (service) |
@@ -308,6 +332,8 @@ flowchart LR
 | RI-10 | Le mot de passe n'est jamais stocké ni renvoyé en clair | Hachage BCrypt avant enregistrement (service) ; absent des DTO de sortie |
 | RI-11 | Une fiche liée à un compte ne peut pas être supprimée | Clé étrangère `app_user.professional_id` sans `ON DELETE CASCADE` (migration) + message « désactivez la fiche » (service) |
 | RI-12 | Un couple (code INSEE, province) est unique | `UNIQUE (insee_code, province)` (migration) |
+| RI-13 | Une fiche exerce dans au moins une commune | Validation du DTO entrant (`@NotEmpty` sur la liste des communes, API). Non garanti par la base |
+| RI-14 | Une commune n'est liée qu'une fois à une même fiche | Clé primaire composite `(professional_id, city_id)` (migration) |
 
 Double protection volontaire : la validation API donne un message lisible ; la contrainte SQL garantit la règle même si une donnée arrive par un autre chemin.
 
@@ -317,7 +343,7 @@ Double protection volontaire : la validation API donne un message lisible ; la c
 |---|---|---|
 | `V1__create_reference_tables.sql` | Collation `fr_ci_ai`, tables `profession`, `city` | 2 |
 | `V2__insert_reference_data.sql` | 33 communes (source ci-dessous), liste des métiers | 3 |
-| `V3__create_professional.sql` | Table `professional` et ses clés étrangères | 4 |
+| `V3__create_professional.sql` | Tables `professional` et `professional_city`, clés étrangères | 4 |
 | `V4__insert_professional_samples.sql` | Fiches de démonstration | 4 |
 | `V5__create_app_user.sql` | Table `app_user` | Étape authentification (à placer dans le plan) |
 
