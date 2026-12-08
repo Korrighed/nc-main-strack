@@ -18,13 +18,17 @@ Les entités JPA et les migrations Flyway en découlent. En cas d'écart, ce doc
 | 2026-12-06 | Métier et commune obligatoires sur une fiche ; adresse facultative | Commune facultative | Consigne : « surtout type d'activité et la ville ». La recherche repose dessus |
 | 2026-12-06 | Libellés, noms de commune, emails et logins uniques sans tenir compte de la casse ni des accents | Unicité stricte (`Médecin` ≠ `medecin`) | Éviter les doublons de saisie |
 | 2026-12-06 | Les 4 champs d'audit sur toutes les tables, remplis automatiquement. `created_by` / `updated_by` = `system` tant que la connexion n'existe pas, puis le `login` connecté | Dates seules (comme `timestamps()` de Laravel) | Exigence explicite de la consigne |
-| 2026-12-06 | Téléphone stocké sur 6 chiffres exactement, sans indicatif. L'indicatif `+687` est affiché par le front | Format international stocké | Application calédonienne : numéro local uniquement |
+| 2026-12-06 | ~~Téléphone stocké sur 6 chiffres exactement, sans indicatif~~ Remplacée le 2026-12-08 | Format international stocké | Application calédonienne : numéro local uniquement |
 | 2026-12-06 | Authentification par une bibliothèque, implémentée plus tard dans le plan | Authentification maison | Sécurité : ne pas réinventer le hachage ni les sessions |
 | 2026-12-06 | Un code postal par commune | Table des codes postaux | Confirmé par la source officielle : un seul code par commune (§ 10) |
 | 2026-12-06 | Une fiche peut être désactivée (enum `ProfessionalStatus`) ou supprimée définitivement | Suppression seule ; désactivation seule | Désactiver garde l'historique ; supprimer corrige une erreur de saisie |
 | 2026-12-06 | Suppression d'une fiche refusée si un compte y est lié : on la désactive à la place | Suppression en cascade du compte | Ne jamais supprimer un compte par effet de bord |
 | 2026-12-06 | Communes extraites une fois de l'API data.gouv.nc vers la migration `V2` | Appel de l'API à l'exécution | Le projet doit démarrer hors ligne, à l'identique chez le recruteur |
 | 2026-12-06 | Poya, à cheval sur deux provinces, devient deux lignes : `Poya Nord` (`NORD`) et `Poya Sud` (`SUD`), même code INSEE et même code postal | Une seule ligne rattachée à une province ; table de liaison commune ↔ province | Chaque fiche est localisée du bon côté. Une recherche par province reste exacte |
+| 2026-12-08 | Téléphone stocké brut au format E.164 : `+687` puis 6 chiffres, sans espace (`+687271104`). Le front ajoute `+687` à la saisie ; l'API valide strictement. Migration `V6`, qui convertit les fiches existantes | 6 chiffres sans indicatif ; normalisation par un service du back | Donnée brute autonome, utilisable telle quelle (lien `tel:`, SMS, export). Le front est la seule source de saisie : normaliser côté back est un bonus |
+| 2026-12-08 | Nom et prénom en `varchar(255)`, sans restriction de caractères (seul le vide est refusé) | 35 (référence britannique), 64, 100 | Aucune norme. Ne pas refuser de vrais noms longs ou composés (W3C) |
+| 2026-12-08 | Mot de passe : comportement par défaut de BCrypt et de Spring Security, sans règle maison | Règle de longueur NIST appliquée à la main | Ne pas réinventer ce que la bibliothèque gère |
+| 2026-12-08 | Même taille maximale en base, dans la validation du back et dans le formulaire front (RI-15) | Tailles libres par couche | Une saisie acceptée par le front ne doit jamais être rejetée par la base |
 | 2026-12-08 | Communes et métiers en deux migrations distinctes (`V2`, `V3`) | Une seule migration de référentiels | Une source par fichier : la mention de licence ne couvre que les communes ; chaque liste se corrige séparément |
 | 2026-12-06 | Noms à article réécrits : `L'Île-des-Pins`, `Le Mont-Dore` | Format de la source (`Île-des-Pins (L')`) | Plus naturel à l'affichage |
 | 2026-12-08 | Une fiche exerce dans **une ou plusieurs** communes : relation plusieurs-à-plusieurs par la table de liaison `professional_city`. Remplace `professional.city_id` | Commune principale (`city_id`) + zones d'intervention séparées | Professionnels nomades (plusieurs communes). Une seule notion de commune : recherche simple |
@@ -54,7 +58,7 @@ erDiagram
     bigint id PK
     varchar last_name
     varchar first_name
-    char phone
+    char phone "E.164 : +687xxxxxx"
     varchar email UK
     varchar address "facultatif"
     varchar status "enum ProfessionalStatus"
@@ -199,15 +203,22 @@ Stockage : base PostgreSQL, table `professional`. Donnée métier : la fiche d'a
 | Champ | Type SQL | Obligatoire | Contrainte / règle | Exemple |
 |---|---|---|---|---|
 | `id` | `bigint` identité | oui | Clé primaire | `42` |
-| `last_name` | `varchar(100)` | oui | Non vide | `Wamytan` |
-| `first_name` | `varchar(100)` | oui | Non vide | `Marie` |
-| `phone` | `char(6)` | oui | Un seul numéro. Exactement 6 chiffres, sans espace ni indicatif | `271234` |
+| `last_name` | `varchar(255)` | oui | Non vide. Tous caractères acceptés | `Wamytan` |
+| `first_name` | `varchar(255)` | oui | Non vide. Tous caractères acceptés | `Rose-Marie` |
+| `phone` | `char(10)` | oui | Un seul numéro. Format E.164 calédonien : `+687` puis 6 chiffres, sans espace. Le front affiche `+687 27 11 04` | `+687271104` |
 | `email` | `varchar(254)` collation `fr_ci_ai` | oui | Un seul email. Format valide, unique | `m.wamytan@exemple.nc` |
 | `address` | `varchar(255)` | non | Rue et numéro, texte libre. Les communes d'exercice sont dans `professional_city` | `12 rue de l'Alma` |
 | `status` | `varchar(20)` | oui | Valeur de l'enum `ProfessionalStatus`. Défaut `ACTIVE` | `ACTIVE` |
 | `profession_id` | `bigint` | oui | Clé étrangère → `profession.id` | `1` |
 
-`varchar(254)` pour l'email : longueur maximale utilisable d'une adresse selon les RFC.
+Tailles retenues et leur fondement :
+
+| Champ | Taille | Fondement |
+|---|---|---|
+| `email` | 254 | Longueur maximale d'une adresse : RFC 3696, erratum 1690 (https://errata.rfc-editor.org/eid1690) |
+| `phone` | 10 | `+687` + 6 chiffres. Format international E.164 (UIT) ; plan de numérotation calédonien fermé à 6 chiffres (plan déposé à l'UIT par l'OPT) |
+| `last_name`, `first_name` | 255 | Aucune norme. Le W3C recommande de ne pas limiter la taille des noms (https://www.w3.org/International/questions/qa-personal-names) |
+| `address` | 255 | Aucune norme confirmée ; une seule ligne libre |
 
 ### PROFESSIONAL_CITY
 
@@ -235,7 +246,7 @@ Nom `app_user` et non `user` : `user` est un mot réservé de PostgreSQL.
 | `role` | `varchar(20)` | oui | Valeur de l'enum `UserRole` | `PROFESSIONAL` |
 | `professional_id` | `bigint` | selon le rôle | Clé étrangère → `professional.id`, unique. Obligatoire si `PROFESSIONAL`, vide si `ADMIN` | `42` |
 
-`varchar(100)` pour `password_hash` : une empreinte BCrypt fait 60 caractères ; la marge couvre un changement d'algorithme.
+`varchar(100)` pour `password_hash` : une empreinte BCrypt fait 60 caractères ; la marge couvre un changement d'algorithme. Règles de saisie du mot de passe : celles de BCrypt et de Spring Security par défaut.
 
 ## 6. Enums
 
@@ -328,13 +339,14 @@ flowchart LR
 | RI-05 | Un compte `PROFESSIONAL` a une fiche ; un compte `ADMIN` n'en a pas | `CHECK ((role = 'PROFESSIONAL') = (professional_id IS NOT NULL))` (migration) + validation (service) |
 | RI-06 | Champs obligatoires non vides, email au format valide | Validation des DTO entrants (API) + `NOT NULL` (migration) |
 | RI-07 | Province et rôle stockés appartiennent à leur enum | `@Enumerated(EnumType.STRING)` (entité) + contrainte `CHECK` (migration) |
-| RI-08 | Le téléphone fait exactement 6 chiffres | Validation du DTO (API) + `CHECK (phone ~ '^[0-9]{6}$')` (migration). Le front retire espaces et `+687` avant envoi |
+| RI-08 | Le téléphone est au format `+687` puis 6 chiffres | Validation du DTO `@Pattern("^\\+687[0-9]{6}$")` (API) + `CHECK (phone ~ '^\+687[0-9]{6}$')` (migration). Le front ajoute `+687` et retire les espaces avant envoi |
 | RI-09 | `created_at` et `created_by` ne changent jamais après insertion | Auditing JPA, colonnes non modifiables (entité) |
 | RI-10 | Le mot de passe n'est jamais stocké ni renvoyé en clair | Hachage BCrypt avant enregistrement (service) ; absent des DTO de sortie |
 | RI-11 | Une fiche liée à un compte ne peut pas être supprimée | Clé étrangère `app_user.professional_id` sans `ON DELETE CASCADE` (migration) + message « désactivez la fiche » (service) |
 | RI-12 | Un couple (code INSEE, province) est unique | `UNIQUE (insee_code, province)` (migration) |
 | RI-13 | Une fiche exerce dans au moins une commune | Validation du DTO entrant (`@NotEmpty` sur la liste des communes, API). Non garanti par la base |
 | RI-14 | Une commune n'est liée qu'une fois à une même fiche | Clé primaire composite `(professional_id, city_id)` (migration) |
+| RI-15 | Une même taille maximale par champ dans toutes les couches | Colonne (migration) = `@Size(max = …)` (DTO) = `maxlength` (formulaire Angular) |
 
 Double protection volontaire : la validation API donne un message lisible ; la contrainte SQL garantit la règle même si une donnée arrive par un autre chemin.
 
@@ -346,8 +358,9 @@ Double protection volontaire : la validation API donne un message lisible ; la c
 | `V2__insert_cities.sql` | 34 lignes de communes (source ci-dessous, citée en tête du fichier) | 3 |
 | `V3__insert_professions.sql` | Liste des métiers | 3 |
 | `V4__create_professional.sql` | Tables `professional` et `professional_city`, clés étrangères | 4 |
-| `V5__insert_professional_samples.sql` | Fiches de démonstration | 4 |
-| `V6__create_app_user.sql` | Table `app_user` | Étape authentification (à placer dans le plan) |
+| `V5__insert_professional_samples.sql` | Fiches de démonstration, téléphones sur 6 chiffres | 4 |
+| `V6__phone_e164.sql` | Téléphone au format E.164 (`char(10)`, nouveau `CHECK`) ; convertit les fiches de `V5` | 4 |
+| `V7__create_app_user.sql` | Table `app_user` | Étape authentification (à placer dans le plan) |
 
 - Le schéma appartient à Flyway. Hibernate se contente de le vérifier au démarrage (`ddl-auto: validate`).
 - Une migration appliquée n'est jamais modifiée : toute évolution = nouvelle migration.
