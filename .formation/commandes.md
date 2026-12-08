@@ -26,6 +26,8 @@ Format : commande · effet · équivalent Laravel · annulation.
 - `curl -fsS https://start.spring.io/starter.tgz -d type=maven-project -d bootVersion=... -d javaVersion=25 -d groupId=... -d artifactId=... -d packageName=... -d baseDir=<dossier> -d dependencies=<liste> | tar -xzvf - --skip-old-files --warning=no-unknown-keyword` · génère le squelette Spring Boot (pom.xml, mvnw, src/) sans Java local · `composer create-project laravel/laravel` · supprimer les fichiers générés
 - `docker compose logs -f api` · suit les logs du service ; `Ctrl+C` quitte sans arrêter · `sail logs -f` · aucune
 - `docker compose logs api | grep -E "DbMigrate|Started|WARN|ERROR"` · ne garde que migrations, démarrage et problèmes · `tail -f storage/logs/laravel.log | grep` · aucune
+- `docker compose exec api javap -p target/classes/<chemin>.class` · liste champs et méthodes d'une classe compilée (voir ce que Lombok a généré) · aucun · aucune
+- `{ echo 'BEGIN;'; cat <migration>.sql; echo '<SELECT de contrôle>'; echo 'ROLLBACK;'; } | docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'` · teste une migration sans rien laisser en base (DDL transactionnel PostgreSQL) · impossible en MySQL · aucune
 - `docker compose exec api ./mvnw dependency:tree` · arbre des dépendances : quel starter apporte quelle bibliothèque · `composer show --tree` · aucune
 
 ## Angular CLI

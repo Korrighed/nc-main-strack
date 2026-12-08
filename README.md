@@ -194,7 +194,7 @@ Chaque étape = une branche `feature/*`, mergée sur `dev`.
 | 1 | Générer le back via start.spring.io | Structure Maven, `pom.xml`, démarrage Spring | `./mvnw spring-boot:run` démarre sans erreur |
 | 2 | Enums + `BaseEntity` + entités `Profession`, `City` + migration Flyway V1 (leurs tables) | Annotations JPA, Lombok, auditing, correspondance entité ↔ table | L'application démarre, Hibernate valide le schéma |
 | 3 | Migrations Flyway V2 (communes depuis data.gouv.nc), V3 (métiers) | Versionnement du schéma et des données | Tables remplies dans PostgreSQL |
-| 4 | Entité `Professional` + relations `@ManyToOne` (métier) et `@ManyToMany` (communes) + migrations V4, V5 | Relations, clés étrangères, chargement *lazy* | Migration V4 appliquée |
+| 4 | Entité `Professional` + relations `@ManyToOne` (métier) et `@ManyToMany` (communes) + migrations V4 à V6 | Relations, clés étrangères, chargement *lazy*, évolution de schéma (`ALTER`) | Migration V6 appliquée |
 | 5 | Repositories + endpoint `GET` de recherche | Spring Data, requêtes dérivées, DTO, mapper | Recherche testée avec Postman / client HTTP IntelliJ |
 | 6 | Endpoints `POST` / `PUT` + validation + gestion d'erreurs | Bean Validation, `@RestControllerAdvice` | Erreur 400 propre sur un email invalide |
 | 7 | Générer le front Angular | Structure Angular, composants, services | `ng serve` affiche la page |
