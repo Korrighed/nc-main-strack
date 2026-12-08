@@ -179,7 +179,7 @@ Règle : le `Controller` ne voit jamais une entité. Il reçoit et renvoie des D
 ### 5. Modèle de données
 
 Modèle validé le 2026-12-06 : voir [`docs/DATA-MODEL.md`](docs/DATA-MODEL.md).
-Tables `profession`, `city` (référentiels), `professional` (fiche d'annuaire), `app_user` (compte de connexion). Enums `Province`, `ProfessionalStatus`, `UserRole`. Champs d'audit sur toutes les tables.
+Tables `profession`, `city` (référentiels), `professional` (fiche d'annuaire), `professional_city` (communes d'exercice, plusieurs-à-plusieurs), `app_user` (compte de connexion). Enums `Province`, `ProfessionalStatus`, `UserRole`. Champs d'audit sur toutes les tables.
 
 ---
 
@@ -193,7 +193,7 @@ Chaque étape = une branche `feature/*`, mergée sur `dev`.
 | 1 | Générer le back via start.spring.io | Structure Maven, `pom.xml`, démarrage Spring | `./mvnw spring-boot:run` démarre sans erreur |
 | 2 | Enums + `BaseEntity` + entités `Profession`, `City` + migration Flyway V1 (leurs tables) | Annotations JPA, Lombok, auditing, correspondance entité ↔ table | L'application démarre, Hibernate valide le schéma |
 | 3 | Migration Flyway V2 (33 communes depuis data.gouv.nc, métiers) | Versionnement du schéma et des données | Tables remplies dans PostgreSQL |
-| 4 | Entité `Professional` + relations `@ManyToOne` + migrations V3, V4 | Relations, clés étrangères, chargement *lazy* | Migration V3 appliquée |
+| 4 | Entité `Professional` + relations `@ManyToOne` (métier) et `@ManyToMany` (communes) + migrations V3, V4 | Relations, clés étrangères, chargement *lazy* | Migration V3 appliquée |
 | 5 | Repositories + endpoint `GET` de recherche | Spring Data, requêtes dérivées, DTO, mapper | Recherche testée avec Postman / client HTTP IntelliJ |
 | 6 | Endpoints `POST` / `PUT` + validation + gestion d'erreurs | Bean Validation, `@RestControllerAdvice` | Erreur 400 propre sur un email invalide |
 | 7 | Générer le front Angular | Structure Angular, composants, services | `ng serve` affiche la page |
