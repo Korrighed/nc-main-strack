@@ -25,6 +25,7 @@ Les entités JPA et les migrations Flyway en découlent. En cas d'écart, ce doc
 | 2026-12-06 | Suppression d'une fiche refusée si un compte y est lié : on la désactive à la place | Suppression en cascade du compte | Ne jamais supprimer un compte par effet de bord |
 | 2026-12-06 | Communes extraites une fois de l'API data.gouv.nc vers la migration `V2` | Appel de l'API à l'exécution | Le projet doit démarrer hors ligne, à l'identique chez le recruteur |
 | 2026-12-06 | Poya, à cheval sur deux provinces, devient deux lignes : `Poya Nord` (`NORD`) et `Poya Sud` (`SUD`), même code INSEE et même code postal | Une seule ligne rattachée à une province ; table de liaison commune ↔ province | Chaque fiche est localisée du bon côté. Une recherche par province reste exacte |
+| 2026-12-08 | Communes et métiers en deux migrations distinctes (`V2`, `V3`) | Une seule migration de référentiels | Une source par fichier : la mention de licence ne couvre que les communes ; chaque liste se corrige séparément |
 | 2026-12-06 | Noms à article réécrits : `L'Île-des-Pins`, `Le Mont-Dore` | Format de la source (`Île-des-Pins (L')`) | Plus naturel à l'affichage |
 | 2026-12-08 | Une fiche exerce dans **une ou plusieurs** communes : relation plusieurs-à-plusieurs par la table de liaison `professional_city`. Remplace `professional.city_id` | Commune principale (`city_id`) + zones d'intervention séparées | Professionnels nomades (plusieurs communes). Une seule notion de commune : recherche simple |
 | 2026-12-08 | Table de liaison sans entité ni champs d'audit (`@ManyToMany` simple) | Entité `ProfessionalCity` avec audit | La consigne exige l'audit sur les entités ; la liaison n'en est pas une. L'audit de la fiche suffit |
@@ -342,10 +343,11 @@ Double protection volontaire : la validation API donne un message lisible ; la c
 | Migration | Contenu | Étape du plan |
 |---|---|---|
 | `V1__create_reference_tables.sql` | Collation `fr_ci_ai`, tables `profession`, `city` | 2 |
-| `V2__insert_reference_data.sql` | 33 communes (source ci-dessous), liste des métiers | 3 |
-| `V3__create_professional.sql` | Tables `professional` et `professional_city`, clés étrangères | 4 |
-| `V4__insert_professional_samples.sql` | Fiches de démonstration | 4 |
-| `V5__create_app_user.sql` | Table `app_user` | Étape authentification (à placer dans le plan) |
+| `V2__insert_cities.sql` | 34 lignes de communes (source ci-dessous, citée en tête du fichier) | 3 |
+| `V3__insert_professions.sql` | Liste des métiers | 3 |
+| `V4__create_professional.sql` | Tables `professional` et `professional_city`, clés étrangères | 4 |
+| `V5__insert_professional_samples.sql` | Fiches de démonstration | 4 |
+| `V6__create_app_user.sql` | Table `app_user` | Étape authentification (à placer dans le plan) |
 
 - Le schéma appartient à Flyway. Hibernate se contente de le vérifier au démarrage (`ddl-auto: validate`).
 - Une migration appliquée n'est jamais modifiée : toute évolution = nouvelle migration.
@@ -360,7 +362,9 @@ Double protection volontaire : la validation API donne un message lisible ; la c
 | Page | https://data.gouv.nc/explore/dataset/communes-nc/information/ |
 | API | `https://data.gouv.nc/api/explore/v2.1/catalog/datasets/communes-nc/records?limit=100` |
 | Licence | Licence Ouverte v2.0 (Etalab) : réutilisation libre avec mention de la source |
-| Contenu vérifié le 2026-12-06 | 33 communes, un code postal chacune, champs `nom_commune`, `nom_minus`, `code_com`, `code_post`, `province` |
+| Producteur | Gouvernement de la Nouvelle-Calédonie |
+| Dernière mise à jour des données | 2020-07-29 (métadonnées de l'API) |
+| Contenu vérifié le 2026-12-06, extrait le 2026-12-08 | 33 communes, un code postal chacune, champs `nom_commune`, `nom_minus`, `code_com`, `code_post`, `province` |
 
 Correspondance avec la table `city` :
 
@@ -371,11 +375,11 @@ Correspondance avec la table `city` :
 | `code_post` | `postal_code` | Aucune |
 | `province` | `province` | `province Sud` → `SUD`, `province Nord` → `NORD`, `province des îles Loyauté` → `ILES_LOYAUTE`. Poya : une ligne par province |
 
-Extraction : l'API est appelée **une fois**, à l'écriture de `V2`. Le résultat est figé en SQL dans la migration. L'application n'appelle jamais l'API à l'exécution.
+Extraction : l'API est appelée **une fois**, à l'écriture de `V2`. La licence impose de citer le producteur et la date de mise à jour : mention en tête de `V2` et dans le README (§ « Sources des données »). Le résultat est figé en SQL dans la migration. L'application n'appelle jamais l'API à l'exécution.
 
 ```mermaid
 flowchart LR
-  A["API data.gouv.nc"] -->|"extraction unique (curl)"| B["V2__insert_reference_data.sql"]
+  A["API data.gouv.nc"] -->|"extraction unique (curl)"| B["V2__insert_cities.sql"]
   B -->|"Flyway au démarrage"| C[(table city)]
   D[Application] --> C
 ```

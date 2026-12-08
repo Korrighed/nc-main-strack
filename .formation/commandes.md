@@ -25,6 +25,8 @@ Format : commande · effet · équivalent Laravel · annulation.
 
 - `curl -fsS https://start.spring.io/starter.tgz -d type=maven-project -d bootVersion=... -d javaVersion=25 -d groupId=... -d artifactId=... -d packageName=... -d baseDir=<dossier> -d dependencies=<liste> | tar -xzvf - --skip-old-files --warning=no-unknown-keyword` · génère le squelette Spring Boot (pom.xml, mvnw, src/) sans Java local · `composer create-project laravel/laravel` · supprimer les fichiers générés
 - `docker compose logs -f api` · suit les logs du service ; `Ctrl+C` quitte sans arrêter · `sail logs -f` · aucune
+- `docker compose logs api | grep -E "DbMigrate|Started|WARN|ERROR"` · ne garde que migrations, démarrage et problèmes · `tail -f storage/logs/laravel.log | grep` · aucune
+- `docker compose exec api ./mvnw dependency:tree` · arbre des dépendances : quel starter apporte quelle bibliothèque · `composer show --tree` · aucune
 
 ## Angular CLI
 
@@ -32,7 +34,9 @@ _(vide)_
 
 ## IntelliJ (actions de génération)
 
-_(vide)_
+- `Alt+0` · fenêtre *Commit* : fichiers modifiés non commités · vue *Source Control* de VS Code · aucune
+- `Alt+9` · fenêtre *Git*, onglet *Log* : graphe des branches · extension *Git Graph* · aucune
+- `Ctrl+D` (sur un fichier de *Commit*) · diff côte à côte · diff de VS Code · aucune
 
 ## Git
 
