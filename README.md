@@ -10,6 +10,7 @@ Exercice d'apprentissage proposé par un recruteur.
 - [Consigne du recruteur](#consigne-du-recruteur)
 - [Plan de réalisation](#plan-de-réalisation)
 - [Lancement de l'application](#lancement-de-lapplication)
+- [Sources des données](#sources-des-données)
 
 ## Organisation du dépôt
 
@@ -192,8 +193,8 @@ Chaque étape = une branche `feature/*`, mergée sur `dev`.
 | 0 | Repo Git + `annuaire-api/compose.yaml` PostgreSQL | Docker, variables d'environnement, volumes | `docker compose exec db psql ...` répond depuis `annuaire-api/` |
 | 1 | Générer le back via start.spring.io | Structure Maven, `pom.xml`, démarrage Spring | `./mvnw spring-boot:run` démarre sans erreur |
 | 2 | Enums + `BaseEntity` + entités `Profession`, `City` + migration Flyway V1 (leurs tables) | Annotations JPA, Lombok, auditing, correspondance entité ↔ table | L'application démarre, Hibernate valide le schéma |
-| 3 | Migration Flyway V2 (33 communes depuis data.gouv.nc, métiers) | Versionnement du schéma et des données | Tables remplies dans PostgreSQL |
-| 4 | Entité `Professional` + relations `@ManyToOne` (métier) et `@ManyToMany` (communes) + migrations V3, V4 | Relations, clés étrangères, chargement *lazy* | Migration V3 appliquée |
+| 3 | Migrations Flyway V2 (communes depuis data.gouv.nc), V3 (métiers) | Versionnement du schéma et des données | Tables remplies dans PostgreSQL |
+| 4 | Entité `Professional` + relations `@ManyToOne` (métier) et `@ManyToMany` (communes) + migrations V4, V5 | Relations, clés étrangères, chargement *lazy* | Migration V4 appliquée |
 | 5 | Repositories + endpoint `GET` de recherche | Spring Data, requêtes dérivées, DTO, mapper | Recherche testée avec Postman / client HTTP IntelliJ |
 | 6 | Endpoints `POST` / `PUT` + validation + gestion d'erreurs | Bean Validation, `@RestControllerAdvice` | Erreur 400 propre sur un email invalide |
 | 7 | Générer le front Angular | Structure Angular, composants, services | `ng serve` affiche la page |
@@ -334,3 +335,11 @@ docker compose exec api ./mvnw compile
 
 DevTools détecte la recompilation et redémarre l'application en moins d'une seconde.
 Une migration Flyway déjà appliquée ne doit jamais être modifiée : toute évolution du schéma passe par un nouveau fichier `V<n>__description.sql`.
+
+## Sources des données
+
+| Donnée | Source | Producteur | Mise à jour | Licence |
+|---|---|---|---|---|
+| Communes, codes INSEE, codes postaux, provinces (migration `V2__insert_cities.sql`) | [Communes de la Nouvelle-Calédonie](https://data.gouv.nc/explore/dataset/communes-nc/information/), data.gouv.nc | Gouvernement de la Nouvelle-Calédonie | 2020-07-29 | [Licence Ouverte v2.0](https://www.etalab.gouv.fr/wp-content/uploads/2017/04/ETALAB-Licence-Ouverte-v2.0.pdf) (Etalab) |
+
+Données extraites une fois le 2026-12-08, puis figées dans la migration. Transformations appliquées : `docs/DATA-MODEL.md` § 10.
