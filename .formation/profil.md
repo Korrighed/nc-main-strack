@@ -4,7 +4,7 @@ Maintenu par l'agent `formateur`. Modifiable à la main.
 
 ## Étape en cours
 
-Étape 5 — repositories Spring Data, DTO, mapper, endpoint `GET` de recherche (voir `docs/DATA-MODEL.md` et `README.md` § « Plan de réalisation »).
+Étape 6 — `GET` détail, `POST`, `PUT`, validation des DTO, gestion des erreurs (voir `docs/DATA-MODEL.md` et `README.md` § « Plan de réalisation »).
 
 ## Objectif
 
