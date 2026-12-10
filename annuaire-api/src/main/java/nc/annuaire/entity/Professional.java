@@ -19,8 +19,6 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 import nc.annuaire.enums.ProfessionalStatus;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
 /**
  * Fiche d'annuaire d'un professionnel : identité, coordonnées, métier et communes d'exercice.
@@ -46,9 +44,8 @@ public class Professional extends BaseEntity {
     @Column(name = "first_name", nullable = false, length = 255)
     private String firstName;
 
-    /** Téléphone calédonien au format E.164 : +687 puis 6 chiffres, sans espace (ex. "+687271104"). */
-    @JdbcTypeCode(SqlTypes.CHAR)
-    @Column(name = "phone", nullable = false, length = 10)
+    /** Téléphone au format international E.164 : +, indicatif pays, numéro, sans espace (ex. "+687271104"). */
+    @Column(name = "phone", nullable = false, length = 16)
     private String phone;
 
     /** Adresse email, unique sans tenir compte de la casse ni des accents (ex. "m.wamytan@exemple.nc"). */

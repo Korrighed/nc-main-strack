@@ -25,7 +25,8 @@ Les entités JPA et les migrations Flyway en découlent. En cas d'écart, ce doc
 | 2026-12-06 | Suppression d'une fiche refusée si un compte y est lié : on la désactive à la place | Suppression en cascade du compte | Ne jamais supprimer un compte par effet de bord |
 | 2026-12-06 | Communes extraites une fois de l'API data.gouv.nc vers la migration `V2` | Appel de l'API à l'exécution | Le projet doit démarrer hors ligne, à l'identique chez le recruteur |
 | 2026-12-06 | Poya, à cheval sur deux provinces, devient deux lignes : `Poya Nord` (`NORD`) et `Poya Sud` (`SUD`), même code INSEE et même code postal | Une seule ligne rattachée à une province ; table de liaison commune ↔ province | Chaque fiche est localisée du bon côté. Une recherche par province reste exacte |
-| 2026-12-08 | Téléphone stocké brut au format E.164 : `+687` puis 6 chiffres, sans espace (`+687271104`). Le front ajoute `+687` à la saisie ; l'API valide strictement. Migration `V6`, qui convertit les fiches existantes | 6 chiffres sans indicatif ; normalisation par un service du back | Donnée brute autonome, utilisable telle quelle (lien `tel:`, SMS, export). Le front est la seule source de saisie : normaliser côté back est un bonus |
+| 2026-12-08 | ~~Téléphone calédonien seul~~ Élargi le 2026-12-10. Téléphone stocké brut au format E.164 : `+687` puis 6 chiffres, sans espace (`+687271104`). Le front ajoute `+687` à la saisie ; l'API valide strictement. Migration `V6`, qui convertit les fiches existantes | 6 chiffres sans indicatif ; normalisation par un service du back | Donnée brute autonome, utilisable telle quelle (lien `tel:`, SMS, export). Le front est la seule source de saisie : normaliser côté back est un bonus |
+| 2026-12-10 | Téléphone international accepté : E.164 général, `+` puis 7 à 15 chiffres, le premier différent de 0 (`varchar(16)`). Le front pré-remplit `+687`, modifiable. Migration `V7` | Calédonien seul (`+687` + 6 chiffres) | Professionnels joignables depuis l'étranger. 15 chiffres : maximum de la norme E.164 ; 7 : minimum choisi par nous, aucune norme ne le fixe |
 | 2026-12-08 | Nom et prénom en `varchar(255)`, sans restriction de caractères (seul le vide est refusé) | 35 (référence britannique), 64, 100 | Aucune norme. Ne pas refuser de vrais noms longs ou composés (W3C) |
 | 2026-12-08 | Mot de passe : comportement par défaut de BCrypt et de Spring Security, sans règle maison | Règle de longueur NIST appliquée à la main | Ne pas réinventer ce que la bibliothèque gère |
 | 2026-12-08 | Même taille maximale en base, dans la validation du back et dans le formulaire front (RI-15) | Tailles libres par couche | Une saisie acceptée par le front ne doit jamais être rejetée par la base |
@@ -58,7 +59,7 @@ erDiagram
     bigint id PK
     varchar last_name
     varchar first_name
-    char phone "E.164 : +687xxxxxx"
+    varchar phone "E.164 : +687271104"
     varchar email UK
     varchar address "facultatif"
     varchar status "enum ProfessionalStatus"
@@ -205,7 +206,7 @@ Stockage : base PostgreSQL, table `professional`. Donnée métier : la fiche d'a
 | `id` | `bigint` identité | oui | Clé primaire | `42` |
 | `last_name` | `varchar(255)` | oui | Non vide. Tous caractères acceptés | `Wamytan` |
 | `first_name` | `varchar(255)` | oui | Non vide. Tous caractères acceptés | `Rose-Marie` |
-| `phone` | `char(10)` | oui | Un seul numéro. Format E.164 calédonien : `+687` puis 6 chiffres, sans espace. Le front affiche `+687 27 11 04` | `+687271104` |
+| `phone` | `varchar(16)` | oui | Un seul numéro. Format E.164 : `+`, indicatif pays, numéro, sans espace (7 à 15 chiffres). Le front pré-remplit `+687` et affiche `+687 27 11 04` | `+687271104` |
 | `email` | `varchar(254)` collation `fr_ci_ai` | oui | Un seul email. Format valide, unique | `m.wamytan@exemple.nc` |
 | `address` | `varchar(255)` | non | Rue et numéro, texte libre. Les communes d'exercice sont dans `professional_city` | `12 rue de l'Alma` |
 | `status` | `varchar(20)` | oui | Valeur de l'enum `ProfessionalStatus`. Défaut `ACTIVE` | `ACTIVE` |
@@ -216,7 +217,7 @@ Tailles retenues et leur fondement :
 | Champ | Taille | Fondement |
 |---|---|---|
 | `email` | 254 | Longueur maximale d'une adresse : RFC 3696, erratum 1690 (https://errata.rfc-editor.org/eid1690) |
-| `phone` | 10 | `+687` + 6 chiffres. Format international E.164 (UIT) ; plan de numérotation calédonien fermé à 6 chiffres (plan déposé à l'UIT par l'OPT) |
+| `phone` | 16 | `+` + 15 chiffres au plus : maximum de la norme E.164 (UIT). Un numéro calédonien en utilise 9 (`+687` + 6 chiffres, plan fermé déposé à l'UIT par l'OPT) |
 | `last_name`, `first_name` | 255 | Aucune norme. Le W3C recommande de ne pas limiter la taille des noms (https://www.w3.org/International/questions/qa-personal-names) |
 | `address` | 255 | Aucune norme confirmée ; une seule ligne libre |
 
@@ -339,7 +340,7 @@ flowchart LR
 | RI-05 | Un compte `PROFESSIONAL` a une fiche ; un compte `ADMIN` n'en a pas | `CHECK ((role = 'PROFESSIONAL') = (professional_id IS NOT NULL))` (migration) + validation (service) |
 | RI-06 | Champs obligatoires non vides, email au format valide | Validation des DTO entrants (API) + `NOT NULL` (migration) |
 | RI-07 | Province et rôle stockés appartiennent à leur enum | `@Enumerated(EnumType.STRING)` (entité) + contrainte `CHECK` (migration) |
-| RI-08 | Le téléphone est au format `+687` puis 6 chiffres | Validation du DTO `@Pattern("^\\+687[0-9]{6}$")` (API) + `CHECK (phone ~ '^\+687[0-9]{6}$')` (migration). Le front ajoute `+687` et retire les espaces avant envoi |
+| RI-08 | Le téléphone est au format E.164 : `+` puis 7 à 15 chiffres, le premier différent de 0 | Validation du DTO `@Pattern(regexp = "^\\+[1-9][0-9]{6,14}$")` (API) + `CHECK (phone ~ '^\+[1-9][0-9]{6,14}$')` (migration). Le front pré-remplit `+687` et retire les espaces avant envoi |
 | RI-09 | `created_at` et `created_by` ne changent jamais après insertion | Auditing JPA, colonnes non modifiables (entité) |
 | RI-10 | Le mot de passe n'est jamais stocké ni renvoyé en clair | Hachage BCrypt avant enregistrement (service) ; absent des DTO de sortie |
 | RI-11 | Une fiche liée à un compte ne peut pas être supprimée | Clé étrangère `app_user.professional_id` sans `ON DELETE CASCADE` (migration) + message « désactivez la fiche » (service) |
@@ -360,7 +361,8 @@ Double protection volontaire : la validation API donne un message lisible ; la c
 | `V4__create_professional.sql` | Tables `professional` et `professional_city`, clés étrangères | 4 |
 | `V5__insert_professional_samples.sql` | Fiches de démonstration, téléphones sur 6 chiffres | 4 |
 | `V6__phone_e164.sql` | Téléphone au format E.164 (`char(10)`, nouveau `CHECK`) ; convertit les fiches de `V5` | 4 |
-| `V7__create_app_user.sql` | Table `app_user` | Étape authentification (à placer dans le plan) |
+| `V7__phone_international.sql` | Téléphone E.164 général (`varchar(16)`, nouveau `CHECK`) ; les fiches existantes restent valides | 6 |
+| `V8__create_app_user.sql` | Table `app_user` | Étape authentification (à placer dans le plan) |
 
 - Le schéma appartient à Flyway. Hibernate se contente de le vérifier au démarrage (`ddl-auto: validate`).
 - Une migration appliquée n'est jamais modifiée : toute évolution = nouvelle migration.

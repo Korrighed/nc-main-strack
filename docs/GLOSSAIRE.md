@@ -197,6 +197,37 @@ Pourquoi pas l'entité directement : elle exposerait l'audit et l'adresse, décl
 
 **Service (`@Service`)** — Logique métier. Ouvre la transaction, appelle repository et mapper.
 
+**`@Valid @RequestBody`** — Spring lit le JSON du corps, remplit le record d'entrée, puis vérifie ses annotations (`@NotBlank`, `@Size`, `@Pattern`, `@Email`, `@NotEmpty`). Si une règle échoue, la méthode du controller n'est jamais appelée : réponse 400 directe. Laravel : Form Request.
+Où : `dto/ProfessionalRequest.java`, `controller/ProfessionalController.java`.
+
+**ProblemDetail (RFC 9457)** — Format normalisé des erreurs HTTP (`application/problem+json`) : `type`, `title`, `status`, `detail`, `instance`. Nous y ajoutons `errors` : un message par champ, affiché par le front sous chaque champ du formulaire.
+
+```json
+{ "title": "Données invalides", "status": 400, "detail": "Un ou plusieurs champs sont invalides.",
+  "errors": { "email": "L'email n'est pas valide." } }
+```
+
+**`@RestControllerAdvice`** — Classe qui intercepte les exceptions de tous les controllers et les traduit en réponses HTTP. Laravel : `app/Exceptions/Handler.php` (`render`).
+Où : `exception/GlobalExceptionHandler.java`.
+
+```mermaid
+flowchart LR
+  E1["Règle @Valid non respectée"] --> H[GlobalExceptionHandler]
+  E2["InvalidReferenceException<br/>métier ou commune inconnus"] --> H
+  E3["ResourceNotFoundException"] --> H
+  E4["DuplicateEmailException"] --> H
+  E5["Paramètre ou JSON illisible"] --> H
+  H -->|400| R1[ProblemDetail]
+  H -->|404| R1
+  H -->|409| R1
+```
+
+| Code | Cas |
+|---|---|
+| 400 | Champ invalide, métier ou commune inconnus, paramètre d'URL invalide, JSON illisible |
+| 404 | Fiche inconnue |
+| 409 | Email déjà utilisé par une autre fiche |
+
 ## 8. Spring : injection et transactions
 
 **Bean** — Objet créé et géré par Spring (repositories, services, controllers, mappers). Laravel : un service du conteneur.
@@ -217,5 +248,9 @@ flowchart LR
 ```
 
 **Transaction (`@Transactional`)** — Ensemble d'opérations SQL validées ou annulées ensemble. `readOnly = true` pour une lecture. Laravel : `DB::transaction()`.
+
+**`save` / `saveAndFlush`** — `save` confie l'entité à Hibernate, qui n'écrit en base qu'à la fin de la transaction. `saveAndFlush` écrit tout de suite. Utilisé à la création et à la modification : l'audit (`updatedAt`) est rempli au moment de l'écriture, il doit l'être avant la construction du DTO de réponse.
+
+**Collection modifiée sans `UPDATE` (`markAsModified`)** — Si seules les communes d'une fiche changent, Hibernate écrit la table de liaison mais pas la ligne `professional` : l'audit ne se déclenche pas. `BaseEntity.markAsModified()` rend l'entité « sale », Hibernate envoie alors l'`UPDATE` et l'audit met à jour `updatedAt` et `updatedBy`.
 
 **`open-in-view: false`** — La session Hibernate se ferme à la fin du service. Conséquence : la conversion entité → DTO se fait dans le service, sinon les relations LAZY ne sont plus lisibles.
