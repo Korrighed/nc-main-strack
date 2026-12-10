@@ -41,4 +41,14 @@ public abstract class BaseEntity {
     @LastModifiedBy
     @Column(name = "updated_by", nullable = false, length = 100)
     private String updatedBy;
+
+    /**
+     * Force la prise en compte d'une modification que Hibernate ne voit pas sur la ligne elle-même
+     * (ex. seules les communes d'une fiche ont changé : seule la table de liaison est écrite).
+     * Modifier updatedAt rend l'entité « sale » : Hibernate envoie un UPDATE, et l'audit remplace
+     * alors updatedAt et updatedBy par leurs vraies valeurs (@LastModifiedDate, @LastModifiedBy).
+     */
+    public void markAsModified() {
+        this.updatedAt = Instant.now();
+    }
 }

@@ -4,7 +4,7 @@ Maintenu par l'agent `formateur`. Modifiable à la main.
 
 ## Étape en cours
 
-Étape 6 — `GET` détail, `POST`, `PUT`, validation des DTO, gestion des erreurs (voir `docs/DATA-MODEL.md` et `README.md` § « Plan de réalisation »).
+Étape 7 — générer le front Angular dans Docker (voir `docs/DATA-MODEL.md` et `README.md` § « Plan de réalisation »).
 
 ## Objectif
 
@@ -45,6 +45,7 @@ Maintenu par l'agent `formateur`. Modifiable à la main.
 - 2026-12-06 : aucune connaissance Java, Spring, Maven, Angular déclarée.
 - 2026-12-06 : préfère un rythme rapide et un setup cohérent (100 % Docker) aux raccourcis mixtes.
 - 2026-12-06 : exige un document de conception (Markdown + Mermaid) validé avant tout code structurel.
+- 2026-12-10 : délègue la vérification des endpoints à l'agent (curl), mais garde la compilation.
 - 2026-12-08 : exige d'être consulté avant toute écriture de fichier qui dépend d'une décision ouverte (« arrête d'avancer sans moi »).
 - 2026-12-08 : apporte ses propres fiches de référence (tailles des champs) ; n'en reprendre que ce qui s'applique.
 - 2026-12-08 : veut relire dans IntelliJ (`Alt+0`, `Ctrl+D`) ce que l'agent a écrit avant le commit.
